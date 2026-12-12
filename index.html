@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>CryptoPulse Bot</title>
+  <link rel="manifest" href="data:application/manifest+json,{
+    %22name%22:%22CryptoPulse%20Bot%22,
+    %22short_name%22:%22CryptoBot%22,
+    %22start_url%22:%22.%22,
+    %22display%22:%22standalone%22,
+    %22background_color%22:%22%230f172a%22,
+    %22theme_color%22:%22%230f172a%22,
+    %22icons%22:[{%22src%22:%22data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%2310b981'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle'%3E%E2%82%BF%3C/text%3E%3C/svg%3E%22,%22sizes%22:%22192x192%22,%22type%22:%22image/svg+xml%22}]
+  }" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #1e293b;
+      --surface-light: #334155;
+      --accent: #10b981;
+      --accent-dark: #059669;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    /* Header */
+    header {
+      background: var(--surface);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #283548;
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: linear-gradient(135deg, #10b981, #3b82f6);
+      display: grid; place-items: center; font-weight: 800; font-size: 18px;
+    }
+    .status { font-size: 12px; color: var(--accent); display: flex; align-items: center; gap: 5px; }
+    .dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; }
+    .header-actions { display: flex; gap: 8px; }
+    .icon-btn {
+      background: var(--surface-light); border: none; color: var(--text);
+      padding: 8px 10px; border-radius: 10px; font-size: 13px; cursor: pointer;
+    }
+    /* Settings Drawer */
+    #settingsPanel {
+      display: none; background: #162032; padding: 12px 16px;
+      border-bottom: 1px solid #283548; flex-direction: column; gap: 8px;
+    }
+    #settingsPanel.open { display: flex; }
+    #settingsPanel input {
+      background: var(--bg); border: 1px solid var(--surface-light);
+      color: var(--text); padding: 8px 10px; border-radius: 8px; font-size: 13px; width: 100%;
+    }
+    /* Chat Feed */
+    #chatFeed {
+      flex: 1; overflow-y: auto; padding: 16px;
+      display: flex; flex-direction: column; gap: 12px;
+      scroll-behavior: smooth;
+    }
+    .msg {
+      max-width: 85%; padding: 11px 14px; border-radius: 16px;
+      font-size: 14.5px; line-height: 1.45; white-space: pre-wrap; word-wrap: break-word;
+    }
+    .msg.user {
+      align-self: flex-end; background: var(--accent-dark); color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.bot {
+      align-self: flex-start; background: var(--surface); color: var(--text);
+      border-bottom-left-radius: 4px; border: 1px solid #293649;
+    }
+    .msg.typing { color: var(--muted); font-style: italic; }
+    .time { display: block; font-size: 10px; opacity: 0.65; margin-top: 5px; text-align: right; }
+    /* Quick Commands */
+    .quick-bar {
+      display: flex; gap: 8px; padding: 8px 14px; overflow-x: auto;
+      background: var(--bg); border-top: 1px solid #1e293b;
+    }
+    .chip {
+      background: var(--surface); color: var(--text); border: 1px solid var(--surface-light);
+      padding: 6px 12px; border-radius: 999px; font-size: 13px; white-space: nowrap; cursor: pointer;
+    }
+    .chip:active { background: var(--accent-dark); }
+    /* Input Bar */
+    .input-bar {
+      display: flex; gap: 8px; padding: 10px 14px 16px;
+      background: var(--surface); border-top: 1px solid #283548;
+    }
+    #msgInput {
+      flex: 1; background: var(--bg); border: 1px solid var(--surface-light);
+      color: var(--text); padding: 11px 14px; border-radius: 22px; font-size: 15px; outline: none;
+    }
+    #sendBtn {
+      background: var(--accent); color: #052e16; border: none; font-weight: 700;
+      padding: 0 18px; border-radius: 22px; font-size: 15px; cursor: pointer;
+    }
+    /* Floating Bubble Mode */
+    #floatingBubble {
+      display: none; position: fixed; bottom: 90px; right: 20px;
+      width: 60px; height: 60px; border-radius: 50%;
+      background: linear-gradient(135deg, #10b981, #2563eb);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+      place-items: center; font-size: 26px; font-weight: bold; color: white;
+      cursor: grab; z-index: 9999; touch-action: none; user-select: none;
+    }
+    body.minimized header,
+    body.minimized #settingsPanel,
+    body.minimized #chatFeed,
+    body.minimized .quick-bar,
+    body.minimized .input-bar { display: none !important; }
+    body.minimized { background: transparent; }
+    body.minimized #floatingBubble { display: grid; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="avatar">₿</div>
+      <div>
+        <div style="font-weight:700;font-size:15px;">CryptoPulse AI</div>
+        <div class="status"><span class="dot"></span> n8n Connected</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="toggleBubble(true)" title="Minimize to Bubble">💬 Bubble</button>
+      <button class="icon-btn" onclick="toggleSettings()">⚙️</button>
+    </div>
+  </header>
+
+  <div id="settingsPanel">
+    <label style="font-size:12px;color:var(--muted);">n8n Production Webhook URL:</label>
+    <input id="webhookUrl" type="url" />
+    <div style="display:flex;gap:8px;">
+      <button class="icon-btn" style="background:var(--accent-dark);" onclick="saveSettings()">Save URL</button>
+      <button class="icon-btn" onclick="clearChat()">Clear Chat</button>
+    </div>
+  </div>
+
+  <div id="chatFeed"></div>
+
+  <div class="quick-bar">
+    <button class="chip" onclick="sendQuick('ph')">🇵🇭 Portfolio (PHP)</button>
+    <button class="chip" onclick="sendQuick('price')">💵 Prices (USD)</button>
+    <button class="chip" onclick="sendQuick('news')">📰 Crypto News</button>
+    <button class="chip" onclick="sendQuick('Analyze SOL and PYTH trend today')">🤖 AI Analysis</button>
+  </div>
+
+  <form class="input-bar" onsubmit="handleSend(event)">
+    <input id="msgInput" type="text" placeholder="Type ph, price, news, or ask AI..." autocomplete="off" />
+    <button id="sendBtn" type="submit">Send</button>
+  </form>
+
+  <div id="floatingBubble" title="Tap to expand">₿</div>
+
+  <script>
+    const DEFAULT_WEBHOOK = "https://delleo.app.n8n.cloud/webhook/a82d9e0d-8144-4e2d-b7ac-64585cf9db1a";
+    const chatFeed = document.getElementById("chatFeed");
+    const msgInput = document.getElementById("msgInput");
+    const webhookInput = document.getElementById("webhookUrl");
+    const bubble = document.getElementById("floatingBubble");
+
+    webhookInput.value = localStorage.getItem("n8n_webhook") || DEFAULT_WEBHOOK;
+    let history = JSON.parse(localStorage.getItem("chat_history") || "[]");
+
+    function renderHistory() {
+      chatFeed.innerHTML = "";
+      if (history.length === 0) {
+        addMessage("bot", "Connected to your n8n Crypto Workflow! Tap a quick chip below or type 'ph', 'price', 'news', or any question.", false);
+        return;
+      }
+      history.forEach(m => addMessage(m.role, m.text, false, m.time));
+    }
+
+    function addMessage(role, text, save = true, customTime = null) {
+      const time = customTime || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      const span = document.createElement("span");
+      span.className = "time";
+      span.textContent = time;
+      div.appendChild(span);
+      chatFeed.appendChild(div);
+      chatFeed.scrollTop = chatFeed.scrollHeight;
+
+      if (save) {
+        history.push({ role, text, time });
+        if (history.length > 50) history.shift();
+        localStorage.setItem("chat_history", JSON.stringify(history));
+      }
+      return div;
+    }
+
+    async function sendMessage(text) {
+      if (!text.trim()) return;
+      addMessage("user", text);
+      msgInput.value = "";
+
+      const typingEl = addMessage("bot typing", "Fetching from n8n...", false);
+      const url = webhookInput.value.trim();
+
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sender_id: "daryl-mobile-app",
+            message: text
+          })
+        });
+        const data = await res.json();
+        typingEl.remove();
+        addMessage("bot", data.reply || JSON.stringify(data));
+      } catch (err) {
+        typingEl.remove();
+        addMessage("bot", "⚠️ Connection error. Make sure your n8n workflow is Active and using the Production Webhook URL.");
+      }
+    }
+
+    function handleSend(e) {
+      e.preventDefault();
+      sendMessage(msgInput.value);
+    }
+
+    function sendQuick(cmd) { sendMessage(cmd); }
+    function toggleSettings() { document.getElementById("settingsPanel").classList.toggle("open"); }
+    function saveSettings() {
+      localStorage.setItem("n8n_webhook", webhookInput.value.trim());
+      toggleSettings();
+    }
+    function clearChat() {
+      history = [];
+      localStorage.removeItem("chat_history");
+      renderHistory();
+    }
+
+    // Floating Bubble Drag + Tap Logic
+    function toggleBubble(minimize) {
+      document.body.classList.toggle("minimized", minimize);
+    }
+
+    let isDragging = false, startX, startY, origX, origY;
+    bubble.addEventListener("pointerdown", (e) => {
+      isDragging = false;
+      startX = e.clientX; startY = e.clientY;
+      const rect = bubble.getBoundingClientRect();
+      origX = rect.left; origY = rect.top;
+      bubble.setPointerCapture(e.pointerId);
+    });
+    bubble.addEventListener("pointermove", (e) => {
+      if (!bubble.hasPointerCapture(e.pointerId)) return;
+      const dx = e.clientX - startX, dy = e.clientY - startY;
+      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) isDragging = true;
+      if (isDragging) {
+        bubble.style.left = Math.max(8, Math.min(window.innerWidth - 68, origX + dx)) + "px";
+        bubble.style.top = Math.max(8, Math.min(window.innerHeight - 68, origY + dy)) + "px";
+        bubble.style.right = "auto"; bubble.style.bottom = "auto";
+      }
+    });
+    bubble.addEventListener("pointerup", (e) => {
+      bubble.releasePointerCapture(e.pointerId);
+      if (!isDragging) toggleBubble(false);
+    });
+
+    renderHistory();
+  </script>
+</body>
+</html>
